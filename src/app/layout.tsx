@@ -15,9 +15,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EU Company Registry Directory",
+  title: "Global Company Registry Directory",
   description:
-    "Free and official European company registries for credit analysts. Source filings, accounts, ownership, and financial data across 18 countries.",
+    "Global company registry directory. Official public registries across 100+ countries and 6 continents.",
 };
 
 export default function RootLayout({

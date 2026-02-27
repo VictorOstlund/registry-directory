@@ -1,81 +1,142 @@
 "use client";
 
-import { useState } from "react";
-import { registries } from "@/data/registries";
+import { useState, useEffect, useMemo } from "react";
+import { registries, continentOrder, continentEmoji } from "@/data/registries";
+import type { Continent } from "@/data/registries";
 
 const freeCount = registries.filter((r) => r.cost === "free").length;
 const paidCount = registries.filter((r) => r.cost === "paid").length;
+const countryCount = new Set(registries.map((r) => r.country)).size;
+const continentCount = new Set(registries.map((r) => r.continent)).size;
 
 export default function Home() {
   const [search, setSearch] = useState("");
+  const [mode, setMode] = useState<"dark" | "light">("dark");
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  const filtered = registries.filter((r) =>
-    r.country.toLowerCase().includes(search.toLowerCase())
+  useEffect(() => {
+    document.body.classList.toggle("light-mode", mode === "light");
+  }, [mode]);
+
+  const filtered = useMemo(() =>
+    registries.filter((r) =>
+      r.country.toLowerCase().includes(search.toLowerCase()) ||
+      r.name.toLowerCase().includes(search.toLowerCase()) ||
+      r.continent.toLowerCase().includes(search.toLowerCase())
+    ),
+    [search]
   );
 
+  // Group filtered results by continent
+  const grouped = useMemo(() => {
+    const map = new Map<Continent, typeof registries>();
+    for (const r of filtered) {
+      const list = map.get(r.continent) || [];
+      list.push(r);
+      map.set(r.continent, list);
+    }
+    // Sort entries within each continent alphabetically
+    for (const [, list] of map) {
+      list.sort((a, b) => a.country.localeCompare(b.country));
+    }
+    return map;
+  }, [filtered]);
+
+  const visibleContinents = continentOrder.filter((c) => grouped.has(c));
+  const allCollapsed = visibleContinents.length > 0 && visibleContinents.every((c) => collapsed[c]);
+
+  const toggleAll = () => {
+    if (allCollapsed) {
+      setCollapsed({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const c of visibleContinents) next[c] = true;
+      setCollapsed(next);
+    }
+  };
+
+  const light = mode === "light";
+
   return (
-    <div id="root-content">
+    <div id="root-content" className={light ? "light-mode" : ""}>
+      {/* Dark/Light toggle */}
+      <button
+        onClick={() => setMode(mode === "dark" ? "light" : "dark")}
+        aria-label="Toggle light/dark mode"
+        style={{
+          position: "fixed",
+          top: 20,
+          right: 20,
+          zIndex: 100,
+          background: light ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.08)",
+          border: `1px solid ${light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.12)"}`,
+          borderRadius: 10,
+          padding: "8px 10px",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transition: "background 0.2s ease, border-color 0.2s ease",
+          color: light ? "#1e293b" : "#e2e8f0",
+        }}
+      >
+        {mode === "dark" ? (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+        ) : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        )}
+      </button>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
 
         {/* Header */}
         <header style={{ marginBottom: 48 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <span style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              color: "rgba(96,165,250,0.8)",
-              background: "rgba(59,130,246,0.1)",
-              border: "1px solid rgba(59,130,246,0.2)",
-              padding: "4px 10px",
-              borderRadius: 5,
-            }}>
-              Credit Research
-            </span>
-            <span style={{ color: "rgba(148,163,184,0.3)", fontSize: 12 }}>·</span>
-            <span style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 11,
-              color: "rgba(148,163,184,0.5)",
-              letterSpacing: "0.06em",
-            }}>
-              EU Private Company Data
-            </span>
-          </div>
-
           <h1 style={{
             fontSize: "clamp(28px, 5vw, 48px)",
             fontWeight: 700,
             letterSpacing: "-0.02em",
             lineHeight: 1.1,
-            color: "#f8fafc",
+            color: light ? "#0f172a" : "#f8fafc",
             margin: "0 0 14px",
           }}>
-            European Registry
+            Global Company
             <br />
             <span style={{
               background: "linear-gradient(135deg, #60a5fa 0%, #818cf8 100%)",
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
               backgroundClip: "text",
-            }}>Directory</span>
+            }}>Registry Directory</span>
           </h1>
 
           <p style={{
             fontSize: 15,
-            color: "rgba(148,163,184,0.75)",
+            color: light ? "rgba(51,65,85,0.8)" : "rgba(148,163,184,0.75)",
             maxWidth: 520,
             lineHeight: 1.6,
             margin: "0 0 24px",
           }}>
-            Official and free-access company registries across Europe.
-            Source filings, accounts, and ownership data for private companies.
+            Official and free-access company registries worldwide.
+            Source filings, accounts, and ownership data across {continentCount} continents.
           </p>
 
           {/* Stats */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <span className="stat-pill">
+              <span style={{ color: "#94a3b8" }}>{countryCount}</span>
+              countries
+            </span>
             <span className="stat-pill">
               <span style={{ color: "#94a3b8" }}>{registries.length}</span>
               registries
@@ -94,104 +155,139 @@ export default function Home() {
         {/* Divider */}
         <div className="divider" style={{ marginBottom: 32 }} />
 
-        {/* Search */}
-        <div style={{ position: "relative", maxWidth: 400, marginBottom: 36 }}>
-          <svg
+        {/* Search + collapse toggle */}
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 36, flexWrap: "wrap" }}>
+          <div style={{ position: "relative", maxWidth: 400, flex: "1 1 300px" }}>
+            <svg
+              style={{
+                position: "absolute",
+                left: 14,
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: light ? "rgba(71,85,105,0.4)" : "rgba(148,163,184,0.4)",
+                pointerEvents: "none",
+              }}
+              width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Filter by country, registry, or continent\u2026"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <button
+            onClick={toggleAll}
             style={{
-              position: "absolute",
-              left: 14,
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "rgba(148,163,184,0.4)",
-              pointerEvents: "none",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              fontFamily: "var(--font-mono)",
+              fontSize: 12,
+              color: light ? "rgba(71,85,105,0.6)" : "rgba(148,163,184,0.5)",
+              padding: "6px 0",
+              whiteSpace: "nowrap",
             }}
-            width="16" height="16" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
           >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Filter by country…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+            {allCollapsed ? "Expand all" : "Collapse all"}
+          </button>
         </div>
 
-        {/* Grid */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-          gap: 16,
-        }}>
-          {filtered.map((r) => (
-            <a
-              key={r.country}
-              href={r.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`registry-card ${r.cost}`}
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              {/* Top row: flag + country + badge */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <img
-                    className="flag-img"
-                    src={`https://flagcdn.com/w80/${r.code}.png`}
-                    srcSet={`https://flagcdn.com/w160/${r.code}.png 2x`}
-                    alt={`${r.country} flag`}
-                    width={40}
-                    height={27}
-                  />
-                  <div>
-                    <div className="country-name">{r.country}</div>
-                    <div className="registry-name">{r.name}</div>
+        {/* Continent sections */}
+        {visibleContinents.map((continent) => {
+            const entries = grouped.get(continent)!;
+            const isCollapsed = !!collapsed[continent];
+            return (
+              <section key={continent} style={{ marginBottom: 48 }}>
+                <button
+                  onClick={() => setCollapsed((prev) => ({ ...prev, [continent]: !prev[continent] }))}
+                  className="continent-toggle"
+                  aria-expanded={!isCollapsed}
+                >
+                  <div className="continent-header">
+                    <span className="continent-label">
+                      {continentEmoji[continent]} {continent}
+                    </span>
+                    <span className="continent-count">
+                      {entries.length} {entries.length === 1 ? "registry" : "registries"}
+                    </span>
+                    <span className="chevron" style={{
+                      display: "inline-block",
+                      transition: "transform 0.2s ease",
+                      transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)",
+                      fontSize: 14,
+                      color: light ? "rgba(71,85,105,0.4)" : "rgba(148,163,184,0.35)",
+                      marginLeft: 4,
+                    }}>
+                      &#9660;
+                    </span>
+                  </div>
+                </button>
+
+                <div
+                  className="continent-grid-wrapper"
+                  style={{
+                    display: "grid",
+                    gridTemplateRows: isCollapsed ? "0fr" : "1fr",
+                    transition: "grid-template-rows 0.3s ease",
+                  }}
+                >
+                  <div style={{ overflow: "hidden" }}>
+                    <div style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+                      gap: 16,
+                      paddingTop: isCollapsed ? 0 : 0,
+                    }}>
+                      {entries.map((r) => (
+                        <a
+                          key={`${r.continent}-${r.country}-${r.name}`}
+                          href={r.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`registry-card ${r.cost}`}
+                          style={{ textDecoration: "none", color: "inherit" }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                              <img
+                                className="flag-img"
+                                src={`https://flagcdn.com/w80/${r.code}.png`}
+                                srcSet={`https://flagcdn.com/w160/${r.code}.png 2x`}
+                                alt={`${r.country} flag`}
+                                width={40}
+                                height={27}
+                              />
+                              <div>
+                                <div className="country-name">{r.country}</div>
+                                <div className="registry-name">{r.name}</div>
+                              </div>
+                            </div>
+                            <span className={`badge ${r.cost === "free" ? "badge-free" : "badge-paid"}`}>
+                              {r.cost}
+                            </span>
+                          </div>
+                          <p className="what-text">{r.what}</p>
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 </div>
-                <span className={`badge ${r.cost === "free" ? "badge-free" : "badge-paid"}`}>
-                  {r.cost}
-                </span>
-              </div>
-
-              {/* What */}
-              <p className="what-text">{r.what}</p>
-
-              {/* Open link */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span className="open-link">
-                  Open Registry
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                    <polyline points="12 5 19 12 12 19" />
-                  </svg>
-                </span>
-                <span style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 10,
-                  color: "rgba(148,163,184,0.3)",
-                  letterSpacing: "0.02em",
-                  maxWidth: 120,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}>
-                  {new URL(r.url).hostname}
-                </span>
-              </div>
-            </a>
-          ))}
-        </div>
+              </section>
+            );
+          })}
 
         {/* Empty state */}
         {filtered.length === 0 && (
           <div style={{
             textAlign: "center",
             padding: "60px 0",
-            color: "rgba(148,163,184,0.4)",
+            color: light ? "rgba(71,85,105,0.5)" : "rgba(148,163,184,0.4)",
             fontFamily: "var(--font-mono)",
             fontSize: 13,
           }}>
@@ -203,7 +299,7 @@ export default function Home() {
         <footer style={{
           marginTop: 64,
           paddingTop: 24,
-          borderTop: "1px solid rgba(255,255,255,0.06)",
+          borderTop: light ? "1px solid rgba(0,0,0,0.08)" : "1px solid rgba(255,255,255,0.06)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -213,17 +309,24 @@ export default function Home() {
           <span style={{
             fontFamily: "var(--font-mono)",
             fontSize: 11,
-            color: "rgba(148,163,184,0.35)",
+            color: light ? "rgba(51,65,85,0.45)" : "rgba(148,163,184,0.35)",
             letterSpacing: "0.06em",
           }}>
-            EU REGISTRY DIRECTORY
+            GLOBAL REGISTRY DIRECTORY
           </span>
           <span style={{
             fontFamily: "var(--font-mono)",
             fontSize: 11,
-            color: "rgba(148,163,184,0.25)",
+            color: light ? "rgba(51,65,85,0.4)" : "rgba(148,163,184,0.3)",
           }}>
-            For credit analysts
+            Curated by Victor Ostlund
+          </span>
+          <span style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: 11,
+            color: light ? "rgba(51,65,85,0.35)" : "rgba(148,163,184,0.25)",
+          }}>
+            Open source intelligence
           </span>
         </footer>
       </div>
