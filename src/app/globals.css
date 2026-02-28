@@ -18,6 +18,8 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 /* Subtle dot grid background */
@@ -81,16 +83,9 @@ body::after {
   left: 0;
   right: 0;
   height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(96,165,250,0.5), transparent);
   opacity: 0;
   transition: opacity 0.2s ease;
-}
-
-.registry-card.free::before {
-  background: linear-gradient(90deg, transparent, rgba(16,185,129,0.6), transparent);
-}
-
-.registry-card.paid::before {
-  background: linear-gradient(90deg, transparent, rgba(245,158,11,0.6), transparent);
 }
 
 .registry-card:hover {
@@ -101,30 +96,6 @@ body::after {
 
 .registry-card:hover::before {
   opacity: 1;
-}
-
-/* Cost badge */
-.badge {
-  font-family: var(--font-mono), monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.badge-free {
-  background: rgba(16,185,129,0.12);
-  color: #34d399;
-  border: 1px solid rgba(16,185,129,0.2);
-}
-
-.badge-paid {
-  background: rgba(245,158,11,0.12);
-  color: #fbbf24;
-  border: 1px solid rgba(245,158,11,0.2);
 }
 
 /* Search input */

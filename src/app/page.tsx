@@ -4,8 +4,6 @@ import { useState, useEffect, useMemo } from "react";
 import { registries, continentOrder, continentEmoji } from "@/data/registries";
 import type { Continent } from "@/data/registries";
 
-const freeCount = registries.filter((r) => r.cost === "free").length;
-const paidCount = registries.filter((r) => r.cost === "paid").length;
 const countryCount = new Set(registries.map((r) => r.country)).size;
 const continentCount = new Set(registries.map((r) => r.continent)).size;
 
@@ -141,14 +139,6 @@ export default function Home() {
               <span style={{ color: "#94a3b8" }}>{registries.length}</span>
               registries
             </span>
-            <span className="stat-pill">
-              <span style={{ color: "#34d399" }}>{freeCount}</span>
-              free
-            </span>
-            <span className="stat-pill">
-              <span style={{ color: "#fbbf24" }}>{paidCount}</span>
-              paid
-            </span>
           </div>
         </header>
 
@@ -176,7 +166,7 @@ export default function Home() {
             <input
               type="text"
               className="search-input"
-              placeholder="Filter by country, registry, or continent\u2026"
+              placeholder="Filter by country, registry, or continent…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -250,7 +240,7 @@ export default function Home() {
                           href={r.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={`registry-card ${r.cost}`}
+                          className="registry-card"
                           style={{ textDecoration: "none", color: "inherit" }}
                         >
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -268,9 +258,6 @@ export default function Home() {
                                 <div className="registry-name">{r.name}</div>
                               </div>
                             </div>
-                            <span className={`badge ${r.cost === "free" ? "badge-free" : "badge-paid"}`}>
-                              {r.cost}
-                            </span>
                           </div>
                           <p className="what-text">{r.what}</p>
                         </a>
