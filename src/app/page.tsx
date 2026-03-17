@@ -13,19 +13,33 @@ export default function Home() {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "light") {
+      setMode("light");
+      document.body.classList.add("light-mode");
+    }
+  }, []);
+
+  useEffect(() => {
     document.body.classList.toggle("light-mode", mode === "light");
+    localStorage.setItem("theme", mode);
   }, [mode]);
 
-  const filtered = useMemo(() =>
-    registries.filter((r) =>
-      r.country.toLowerCase().includes(search.toLowerCase()) ||
-      r.name.toLowerCase().includes(search.toLowerCase()) ||
-      r.continent.toLowerCase().includes(search.toLowerCase())
-    ),
+  const filtered = useMemo(
+    () =>
+      registries.filter((r) => {
+        const q = search.toLowerCase();
+        return (
+          r.country.toLowerCase().includes(q) ||
+          r.name.toLowerCase().includes(q) ||
+          r.continent.toLowerCase().includes(q) ||
+          r.what.toLowerCase().includes(q) ||
+          (r.altName?.toLowerCase().includes(q) ?? false)
+        );
+      }),
     [search]
   );
 
-  // Group filtered results by continent
   const grouped = useMemo(() => {
     const map = new Map<Continent, typeof registries>();
     for (const r of filtered) {
@@ -33,7 +47,6 @@ export default function Home() {
       list.push(r);
       map.set(r.continent, list);
     }
-    // Sort entries within each continent alphabetically
     for (const [, list] of map) {
       list.sort((a, b) => a.country.localeCompare(b.country));
     }
@@ -41,7 +54,8 @@ export default function Home() {
   }, [filtered]);
 
   const visibleContinents = continentOrder.filter((c) => grouped.has(c));
-  const allCollapsed = visibleContinents.length > 0 && visibleContinents.every((c) => collapsed[c]);
+  const allCollapsed =
+    visibleContinents.length > 0 && visibleContinents.every((c) => collapsed[c]);
 
   const toggleAll = () => {
     if (allCollapsed) {
@@ -57,7 +71,6 @@ export default function Home() {
 
   return (
     <div id="root-content" className={light ? "light-mode" : ""}>
-      {/* Dark/Light toggle */}
       <button
         onClick={() => setMode(mode === "dark" ? "light" : "dark")}
         aria-label="Toggle light/dark mode"
@@ -96,40 +109,46 @@ export default function Home() {
           </svg>
         )}
       </button>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
 
-        {/* Header */}
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
         <header style={{ marginBottom: 48 }}>
-          <h1 style={{
-            fontSize: "clamp(28px, 5vw, 48px)",
-            fontWeight: 700,
-            letterSpacing: "-0.02em",
-            lineHeight: 1.1,
-            color: light ? "#0f172a" : "#f8fafc",
-            margin: "0 0 14px",
-          }}>
+          <h1
+            style={{
+              fontSize: "clamp(28px, 5vw, 48px)",
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+              lineHeight: 1.1,
+              color: light ? "#0f172a" : "#f8fafc",
+              margin: "0 0 14px",
+            }}
+          >
             Global Company
             <br />
-            <span style={{
-              background: "linear-gradient(135deg, #60a5fa 0%, #818cf8 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}>Registry Directory</span>
+            <span
+              style={{
+                background: "linear-gradient(135deg, #60a5fa 0%, #818cf8 100%)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              Registry Directory
+            </span>
           </h1>
 
-          <p style={{
-            fontSize: 15,
-            color: light ? "rgba(51,65,85,0.8)" : "rgba(148,163,184,0.75)",
-            maxWidth: 520,
-            lineHeight: 1.6,
-            margin: "0 0 24px",
-          }}>
-            Official and free-access company registries worldwide.
-            Source filings, accounts, and ownership data across {continentCount} continents.
+          <p
+            style={{
+              fontSize: 15,
+              color: light ? "rgba(51,65,85,0.8)" : "rgba(148,163,184,0.75)",
+              maxWidth: 580,
+              lineHeight: 1.6,
+              margin: "0 0 24px",
+            }}
+          >
+            Official company registries worldwide, with Pappers International shown as an alternate source where available.
+            Explore filings, ownership, and company data across {continentCount} continents.
           </p>
 
-          {/* Stats */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <span className="stat-pill">
               <span style={{ color: "#94a3b8" }}>{countryCount}</span>
@@ -142,10 +161,8 @@ export default function Home() {
           </div>
         </header>
 
-        {/* Divider */}
         <div className="divider" style={{ marginBottom: 32 }} />
 
-        {/* Search + collapse toggle */}
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 36, flexWrap: "wrap" }}>
           <div style={{ position: "relative", maxWidth: 400, flex: "1 1 300px" }}>
             <svg
@@ -157,8 +174,14 @@ export default function Home() {
                 color: light ? "rgba(71,85,105,0.4)" : "rgba(148,163,184,0.4)",
                 pointerEvents: "none",
               }}
-              width="16" height="16" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -166,7 +189,7 @@ export default function Home() {
             <input
               type="text"
               className="search-input"
-              placeholder="Filter by country, registry, or continent…"
+              placeholder="Filter by country, registry, continent, or Pappers…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -188,131 +211,159 @@ export default function Home() {
           </button>
         </div>
 
-        {/* Continent sections */}
         {visibleContinents.map((continent) => {
-            const entries = grouped.get(continent)!;
-            const isCollapsed = !!collapsed[continent];
-            return (
-              <section key={continent} style={{ marginBottom: 48 }}>
-                <button
-                  onClick={() => setCollapsed((prev) => ({ ...prev, [continent]: !prev[continent] }))}
-                  className="continent-toggle"
-                  aria-expanded={!isCollapsed}
-                >
-                  <div className="continent-header">
-                    <span className="continent-label">
-                      {continentEmoji[continent]} {continent}
-                    </span>
-                    <span className="continent-count">
-                      {entries.length} {entries.length === 1 ? "registry" : "registries"}
-                    </span>
-                    <span className="chevron" style={{
+          const entries = grouped.get(continent)!;
+          const isCollapsed = !!collapsed[continent];
+          return (
+            <section key={continent} style={{ marginBottom: 48 }}>
+              <button
+                onClick={() =>
+                  setCollapsed((prev) => ({ ...prev, [continent]: !prev[continent] }))
+                }
+                className="continent-toggle"
+                aria-expanded={!isCollapsed}
+              >
+                <div className="continent-header">
+                  <span className="continent-label">
+                    {continentEmoji[continent]} {continent}
+                  </span>
+                  <span className="continent-count">
+                    {entries.length} {entries.length === 1 ? "registry" : "registries"}
+                  </span>
+                  <span
+                    className="chevron"
+                    style={{
                       display: "inline-block",
                       transition: "transform 0.2s ease",
                       transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)",
                       fontSize: 14,
                       color: light ? "rgba(71,85,105,0.4)" : "rgba(148,163,184,0.35)",
                       marginLeft: 4,
-                    }}>
-                      &#9660;
-                    </span>
-                  </div>
-                </button>
+                    }}
+                  >
+                    &#9660;
+                  </span>
+                </div>
+              </button>
 
-                <div
-                  className="continent-grid-wrapper"
-                  style={{
-                    display: "grid",
-                    gridTemplateRows: isCollapsed ? "0fr" : "1fr",
-                    transition: "grid-template-rows 0.3s ease",
-                  }}
-                >
-                  <div style={{ overflow: "hidden" }}>
-                    <div style={{
+              <div
+                className="continent-grid-wrapper"
+                style={{
+                  display: "grid",
+                  gridTemplateRows: isCollapsed ? "0fr" : "1fr",
+                  transition: "grid-template-rows 0.3s ease",
+                }}
+              >
+                <div style={{ overflow: "hidden" }}>
+                  <div
+                    style={{
                       display: "grid",
                       gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
                       gap: 16,
-                      paddingTop: isCollapsed ? 0 : 0,
-                    }}>
-                      {entries.map((r) => (
-                        <a
-                          key={`${r.continent}-${r.country}-${r.name}`}
-                          href={r.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="registry-card"
-                          style={{ textDecoration: "none", color: "inherit" }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                              <img
-                                className="flag-img"
-                                src={`https://flagcdn.com/w80/${r.code}.png`}
-                                srcSet={`https://flagcdn.com/w160/${r.code}.png 2x`}
-                                alt={`${r.country} flag`}
-                                width={40}
-                                height={27}
-                              />
-                              <div>
-                                <div className="country-name">{r.country}</div>
-                                <div className="registry-name">{r.name}</div>
-                              </div>
+                    }}
+                  >
+                    {entries.map((r) => (
+                      <div key={`${r.continent}-${r.country}-${r.name}`} className="registry-card">
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <img
+                              className="flag-img"
+                              src={`https://flagcdn.com/w80/${r.code}.png`}
+                              srcSet={`https://flagcdn.com/w160/${r.code}.png 2x`}
+                              alt={`${r.country} flag`}
+                              width={40}
+                              height={27}
+                            />
+                            <div>
+                              <div className="country-name">{r.country}</div>
+                              <div className="registry-name">{r.name}</div>
                             </div>
                           </div>
-                          <p className="what-text">{r.what}</p>
-                        </a>
-                      ))}
-                    </div>
+                        </div>
+
+                        <p className="what-text">{r.what}</p>
+
+                        <div className="card-actions">
+                          <a
+                            href={r.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="action-link action-link-primary"
+                          >
+                            Main registry
+                          </a>
+                          {r.altUrl && r.altName ? (
+                            <a
+                              href={r.altUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="action-link action-link-secondary"
+                            >
+                              {r.altName}
+                            </a>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </section>
-            );
-          })}
+              </div>
+            </section>
+          );
+        })}
 
-        {/* Empty state */}
         {filtered.length === 0 && (
-          <div style={{
-            textAlign: "center",
-            padding: "60px 0",
-            color: light ? "rgba(71,85,105,0.5)" : "rgba(148,163,184,0.4)",
-            fontFamily: "var(--font-mono)",
-            fontSize: 13,
-          }}>
+          <div
+            style={{
+              textAlign: "center",
+              padding: "60px 0",
+              color: light ? "rgba(71,85,105,0.5)" : "rgba(148,163,184,0.4)",
+              fontFamily: "var(--font-mono)",
+              fontSize: 13,
+            }}
+          >
             No registries found for &ldquo;{search}&rdquo;
           </div>
         )}
 
-        {/* Footer */}
-        <footer style={{
-          marginTop: 64,
-          paddingTop: 24,
-          borderTop: light ? "1px solid rgba(0,0,0,0.08)" : "1px solid rgba(255,255,255,0.06)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 8,
-        }}>
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            color: light ? "rgba(51,65,85,0.45)" : "rgba(148,163,184,0.35)",
-            letterSpacing: "0.06em",
-          }}>
+        <footer
+          style={{
+            marginTop: 64,
+            paddingTop: 24,
+            borderTop: light ? "1px solid rgba(0,0,0,0.08)" : "1px solid rgba(255,255,255,0.06)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              color: light ? "rgba(51,65,85,0.45)" : "rgba(148,163,184,0.35)",
+              letterSpacing: "0.06em",
+            }}
+          >
             GLOBAL REGISTRY DIRECTORY
           </span>
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            color: light ? "rgba(51,65,85,0.4)" : "rgba(148,163,184,0.3)",
-          }}>
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              color: light ? "rgba(51,65,85,0.4)" : "rgba(148,163,184,0.3)",
+            }}
+          >
             Curated by Victor Ostlund
           </span>
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            color: light ? "rgba(51,65,85,0.35)" : "rgba(148,163,184,0.25)",
-          }}>
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              color: light ? "rgba(51,65,85,0.35)" : "rgba(148,163,184,0.25)",
+            }}
+          >
             Open source intelligence
           </span>
         </footer>
